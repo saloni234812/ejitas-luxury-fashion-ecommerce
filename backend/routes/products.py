@@ -1,7 +1,7 @@
 import json
 from fastapi import APIRouter, HTTPException, Query
 from typing import Optional, List
-from backend.database import get_db
+from backend.database import get_db, insert_returning_id
 from backend.schemas import ProductOut, ReviewCreate, ReviewOut
 
 router = APIRouter(prefix="/api/products", tags=["Products"])
@@ -44,7 +44,7 @@ def list_products(
             params.extend([category.lower(), f"%{category.lower()}%"])
 
         if search:
-            query += " AND (name LIKE ? OR description LIKE ? OR material LIKE ?)"
+            query += " AND (LOWER(name) LIKE LOWER(?) OR LOWER(description) LIKE LOWER(?) OR LOWER(material) LIKE LOWER(?))"
             s = f"%{search}%"
             params.extend([s, s, s])
 
@@ -73,12 +73,19 @@ def get_categories():
         cursor = conn.cursor()
         cursor.execute("""
             SELECT category, category_slug, COUNT(*) as count, MIN(price) as min_price,
-                   (SELECT json_extract(images, '$[0]') FROM products p2 WHERE p2.category_slug = p1.category_slug LIMIT 1) as cover_image
+                   (SELECT images FROM products p2 WHERE p2.category_slug = p1.category_slug LIMIT 1) as images_json
             FROM products p1
             GROUP BY category, category_slug
             ORDER BY count DESC
         """)
-        return [dict(r) for r in cursor.fetchall()]
+        categories = []
+        for r in cursor.fetchall():
+            item = dict(r)
+            imgs_raw = item.pop("images_json", None)
+            imgs = json.loads(imgs_raw) if imgs_raw else []
+            item["cover_image"] = imgs[0] if imgs else ""
+            categories.append(item)
+        return categories
 
 @router.get("/{id_or_slug}", response_model=ProductOut)
 def get_product(id_or_slug: str):
@@ -103,21 +110,21 @@ def add_product_review(product_id: int, review: ReviewCreate):
         if not cursor.fetchone():
             raise HTTPException(status_code=404, detail="Product not found")
 
-        cursor.execute("""
+        review_id = insert_returning_id(cursor, """
             INSERT INTO reviews (product_id, author, location, rating, title, comment, verified)
             VALUES (?, ?, ?, ?, ?, ?, 1)
         """, (product_id, review.author, review.location or "Verified Buyer", review.rating, review.title, review.comment))
         
-        review_id = cursor.lastrowid
-        
         # Update product aggregate rating & reviews_count
         cursor.execute("""
-            SELECT AVG(rating), COUNT(*) FROM reviews WHERE product_id = ?
+            SELECT AVG(rating) as avg_rating, COUNT(*) as cnt FROM reviews WHERE product_id = ?
         """, (product_id,))
-        avg_rating, count = cursor.fetchone()
+        stats = cursor.fetchone()
+        avg_rating = round(float(stats["avg_rating"] or 0), 1)
+        count = int(stats["cnt"] or 0)
         
         cursor.execute("""
-            UPDATE products SET rating = ROUND(?, 1), reviews_count = ? WHERE id = ?
+            UPDATE products SET rating = ?, reviews_count = ? WHERE id = ?
         """, (avg_rating, count, product_id))
         
         cursor.execute("SELECT * FROM reviews WHERE id = ?", (review_id,))

@@ -1,5 +1,5 @@
 from fastapi import APIRouter, HTTPException
-from backend.database import get_db
+from backend.database import get_db, insert_returning_id
 from backend.schemas import ConciergeRequest, NewsletterSubscribe
 
 router = APIRouter(prefix="/api/concierge", tags=["Concierge & Inquiries"])
@@ -8,12 +8,10 @@ router = APIRouter(prefix="/api/concierge", tags=["Concierge & Inquiries"])
 def submit_concierge_inquiry(req: ConciergeRequest):
     with get_db() as conn:
         cursor = conn.cursor()
-        cursor.execute("""
+        inquiry_id = insert_returning_id(cursor, """
             INSERT INTO concierge_inquiries (name, phone, email, occasion, notes)
             VALUES (?, ?, ?, ?, ?)
         """, (req.name.strip(), req.phone.strip(), req.email.strip() if req.email else "", req.occasion, req.notes))
-        
-        inquiry_id = cursor.lastrowid
 
         # Also upsert into Customers database registry if email provided
         if req.email and req.email.strip():

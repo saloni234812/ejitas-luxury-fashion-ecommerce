@@ -11,12 +11,15 @@ from backend.database import get_db
 logger = logging.getLogger("ejitas.email")
 logger.setLevel(logging.INFO)
 
-# File logger for email events
-LOGS_DIR = Path(__file__).resolve().parent.parent.parent / "logs"
-LOGS_DIR.mkdir(parents=True, exist_ok=True)
-file_handler = logging.FileHandler(LOGS_DIR / "email_notifications.log", encoding="utf-8")
-file_handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s: %(message)s"))
-logger.addHandler(file_handler)
+# File logger for email events (falls back gracefully on read-only serverless filesystems like Vercel)
+try:
+    LOGS_DIR = Path(__file__).resolve().parent.parent.parent / "logs"
+    LOGS_DIR.mkdir(parents=True, exist_ok=True)
+    log_handler = logging.FileHandler(LOGS_DIR / "email_notifications.log", encoding="utf-8")
+except OSError:
+    log_handler = logging.StreamHandler()
+log_handler.setFormatter(logging.Formatter("[%(asctime)s] %(levelname)s: %(message)s"))
+logger.addHandler(log_handler)
 
 ADMIN_EMAIL = os.getenv("ADMIN_EMAIL", "shaanventures1@gmail.com")
 SMTP_HOST = os.getenv("SMTP_HOST", "smtp.gmail.com")

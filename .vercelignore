@@ -1,0 +1,11 @@
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+ejitas.db
+Ejitas.apk
+logs/
+tests/
+stitch_ejitas_luxury_fashion_e_commerce/
+.env

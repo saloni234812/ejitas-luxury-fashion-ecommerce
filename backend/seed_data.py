@@ -775,11 +775,19 @@ COUPONS = [
     }
 ]
 
-def seed_database():
+def seed_database(force: bool = False):
     init_db()
     with get_db() as conn:
         cursor = conn.cursor()
-        
+
+        if not force:
+            cursor.execute("SELECT COUNT(*) as cnt FROM products")
+            prod_count = cursor.fetchone()["cnt"]
+            cursor.execute("SELECT COUNT(*) as cnt FROM coupons")
+            coupon_count = cursor.fetchone()["cnt"]
+            if prod_count >= len(PRODUCTS) and coupon_count >= len(COUPONS):
+                return
+
         # Upsert all products
         for p in PRODUCTS:
             cursor.execute("""
@@ -846,5 +854,8 @@ def seed_database():
                 """, (c["code"], c["discount_percent"], c["discount_amount"], c["min_order"], c["description"]))
         print(f"Synced coupons.")
 
+        if conn.is_postgres:
+            cursor.execute("SELECT setval(pg_get_serial_sequence('products', 'id'), COALESCE((SELECT MAX(id) FROM products), 1))")
+
 if __name__ == "__main__":
-    seed_database()
+    seed_database(force=True)

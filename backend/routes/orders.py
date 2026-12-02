@@ -3,7 +3,7 @@ import random
 import string
 from datetime import datetime, timedelta
 from fastapi import APIRouter, HTTPException, Query
-from backend.database import get_db
+from backend.database import get_db, insert_returning_id
 from backend.schemas import CheckoutRequest, OrderOut, OrderItemOut
 
 router = APIRouter(prefix="/api/orders", tags=["Orders"])
@@ -79,7 +79,7 @@ def process_checkout(req: CheckoutRequest):
         created_at_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
 
         # 6. Insert Order
-        cursor.execute("""
+        order_id = insert_returning_id(cursor, """
             INSERT INTO orders (
                 order_number, session_id, customer_name, customer_email, customer_phone,
                 address_line1, address_line2, landmark, city, state, postal_code,
@@ -94,7 +94,6 @@ def process_checkout(req: CheckoutRequest):
             discount, shipping_fee, final_total, "Confirmed", tracking_num,
             est_delivery, req.notes, created_at_str
         ))
-        order_id = cursor.lastrowid
 
         # 6b. Upsert into Customers table to permanently maintain customer details in database
         cursor.execute("""
@@ -124,7 +123,7 @@ def process_checkout(req: CheckoutRequest):
         # 7. Insert Order Items
         order_items_out = []
         for li in line_items_data:
-            cursor.execute("""
+            li_id = insert_returning_id(cursor, """
                 INSERT INTO order_items (
                     order_id, product_id, product_name, product_image, color, price, quantity, total
                 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -132,7 +131,6 @@ def process_checkout(req: CheckoutRequest):
                 order_id, li["product_id"], li["product_name"], li["product_image"],
                 li["color"], li["price"], li["quantity"], li["total"]
             ))
-            li_id = cursor.lastrowid
             order_items_out.append(OrderItemOut(
                 id=li_id,
                 product_id=li["product_id"],

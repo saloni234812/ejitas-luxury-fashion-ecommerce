@@ -50,8 +50,8 @@ def toggle_wishlist(data: WishlistToggle):
             )
             is_wishlisted = True
 
-        cursor.execute("SELECT COUNT(*) FROM wishlist_items WHERE session_id = ?", (session_id,))
-        total_count = cursor.fetchone()[0]
+        cursor.execute("SELECT COUNT(*) as cnt FROM wishlist_items WHERE session_id = ?", (session_id,))
+        total_count = cursor.fetchone()["cnt"]
 
         return {
             "product_id": data.product_id,

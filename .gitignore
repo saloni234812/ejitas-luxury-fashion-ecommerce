@@ -29,3 +29,8 @@ desktop.ini
 
 # Logs
 *.log
+
+# Android build artifacts
+*.apk
+*.aab
+*.keystore

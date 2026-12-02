@@ -1,4 +1,5 @@
 import os
+import threading
 from pathlib import Path
 from contextlib import asynccontextmanager
 from fastapi import FastAPI, Request, HTTPException
@@ -7,7 +8,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from fastapi.middleware.cors import CORSMiddleware
 
-from backend.database import init_db, get_db
+from backend.database import init_db, get_db, is_postgres_enabled
 from backend.seed_data import seed_database
 from backend.routes.products import router as products_router, format_product_row
 from backend.routes.cart import router as cart_router
@@ -19,11 +20,26 @@ from backend.routes.admin import router as admin_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
+_DB_INIT_LOCK = threading.Lock()
+_DB_INITIALIZED = False
+
+
+def ensure_db_ready():
+    global _DB_INITIALIZED
+    if _DB_INITIALIZED:
+        return
+    with _DB_INIT_LOCK:
+        if _DB_INITIALIZED:
+            return
+        init_db()
+        seed_database()
+        _DB_INITIALIZED = True
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Initialize DB and seed on startup
-    init_db()
-    seed_database()
+    ensure_db_ready()
     yield
 
 app = FastAPI(
@@ -54,6 +70,10 @@ RATE_LIMIT_MAX_API = 120  # requests per minute
 
 @app.middleware("http")
 async def security_and_rate_limit_middleware(request: Request, call_next):
+    # Ensure DB tables & seed exist even on serverless cold starts
+    if not request.url.path.startswith("/static"):
+        ensure_db_ready()
+
     # 1. Protection against oversized payloads (DoS mitigation)
     content_length = request.headers.get("content-length")
     if content_length and int(content_length) > 5 * 1024 * 1024:  # 5MB limit
@@ -101,11 +121,22 @@ async def security_and_rate_limit_middleware(request: Request, call_next):
 STATIC_DIR = BASE_DIR / "static"
 TEMPLATES_DIR = BASE_DIR / "templates"
 
-STATIC_DIR.mkdir(parents=True, exist_ok=True)
-TEMPLATES_DIR.mkdir(parents=True, exist_ok=True)
+for d in (STATIC_DIR, TEMPLATES_DIR):
+    if not d.exists():
+        try:
+            d.mkdir(parents=True, exist_ok=True)
+        except OSError:
+            pass
 
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 templates = Jinja2Templates(directory=str(TEMPLATES_DIR))
+
+@app.get("/api/health")
+def health_check():
+    return {
+        "status": "ok",
+        "database": "postgresql" if is_postgres_enabled() else "sqlite"
+    }
 
 # Include API Routers
 app.include_router(products_router)
