@@ -123,13 +123,14 @@ class CheckoutRequest(BaseModel):
     postal_code: str = Field(..., min_length=3, max_length=20)
     delivery_option: Optional[str] = "express"
     payment_method: str = "UPI"
+    payment_reference: Optional[str] = ""
     coupon_code: Optional[str] = ""
     notes: Optional[str] = ""
 
     @field_validator(
         'customer_name', 'customer_email', 'customer_phone',
         'address_line1', 'address_line2', 'landmark', 'city', 'state',
-        'postal_code', 'delivery_option', 'payment_method', 'coupon_code', 'notes',
+        'postal_code', 'delivery_option', 'payment_method', 'payment_reference', 'coupon_code', 'notes',
         mode='before'
     )
     @classmethod
@@ -176,6 +177,7 @@ class OrderOut(BaseModel):
     order_status: str
     tracking_number: str
     estimated_delivery: str
+    payment_reference: Optional[str] = None
     notes: Optional[str]
     created_at: str
     items: List[OrderItemOut]

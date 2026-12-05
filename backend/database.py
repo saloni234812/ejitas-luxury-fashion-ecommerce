@@ -256,10 +256,20 @@ def init_db():
             order_status TEXT DEFAULT 'Confirmed',
             tracking_number TEXT,
             estimated_delivery TEXT,
+            payment_reference TEXT,
             notes TEXT,
             created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
         );
         """)
+
+        # Safe migration for existing databases missing payment_reference
+        if conn.is_postgres:
+            cursor.execute("ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_reference TEXT;")
+        else:
+            cursor.execute("PRAGMA table_info(orders)")
+            cols = {r["name"] for r in cursor.fetchall()}
+            if "payment_reference" not in cols:
+                cursor.execute("ALTER TABLE orders ADD COLUMN payment_reference TEXT;")
 
         # Order Items table
         cursor.execute(f"""

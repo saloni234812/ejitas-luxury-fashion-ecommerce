@@ -163,36 +163,50 @@
           <div class="flex items-center gap-3">
             <input type="radio" name="payment_method" value="UPI" checked onchange="handlePaymentChange(this.value)" class="accent-secondary w-4 h-4"/>
             <div>
-              <p class="font-title-md text-on-surface font-semibold">UPI (Google Pay / PhonePe / Paytm / BHIM)</p>
-              <p class="font-body-sm text-[11px] text-on-surface-variant">Instant, seamless mobile payment with 0% extra fee</p>
+              <p class="font-title-md text-on-surface font-semibold">UPI Scan &amp; Pay (Google Pay / PhonePe / Paytm / BHIM)</p>
+              <p class="font-body-sm text-[11px] text-on-surface-variant">Direct instant bank transfer to Shaan Ventures Private Limited (0% fee)</p>
             </div>
           </div>
           <span class="material-symbols-outlined text-secondary text-[22px]">qr_code_2</span>
         </label>
 
-        <!-- Credit/Debit Card Option -->
-        <label class="flex items-center justify-between p-3.5 rounded-xl border border-surface-variant bg-surface hover:bg-surface-container-low cursor-pointer payment-option-card">
-          <div class="flex items-center gap-3">
-            <input type="radio" name="payment_method" value="Card" onchange="handlePaymentChange(this.value)" class="accent-secondary w-4 h-4"/>
-            <div>
-              <p class="font-title-md text-on-surface font-semibold">Credit or Debit Card</p>
-              <p class="font-body-sm text-[11px] text-on-surface-variant">Visa, Mastercard, RuPay, American Express</p>
-            </div>
+        <!-- UPI Scanner & Instant Pay Box -->
+        <div id="upi-scanner-panel" class="p-4 rounded-2xl bg-surface-container-low border border-secondary/30 flex flex-col items-center text-center gap-3">
+          <div class="flex flex-col items-center gap-0.5">
+            <span class="font-label-caps text-[10px] uppercase tracking-widest text-secondary font-bold">Verified Merchant Bank Scanner</span>
+            <p class="font-title-md text-sm text-on-surface font-semibold">SHAAN VENTURES PRIVATE LIMITED</p>
+            <p class="font-body-sm text-xs text-on-surface-variant">Payable Amount: <strong id="upi-payable-amount" class="text-primary font-currency-price">₹0</strong></p>
           </div>
-          <span class="material-symbols-outlined text-on-surface-variant text-[22px]">credit_card</span>
-        </label>
 
-        <!-- Netbanking Option -->
-        <label class="flex items-center justify-between p-3.5 rounded-xl border border-surface-variant bg-surface hover:bg-surface-container-low cursor-pointer payment-option-card">
-          <div class="flex items-center gap-3">
-            <input type="radio" name="payment_method" value="Netbanking" onchange="handlePaymentChange(this.value)" class="accent-secondary w-4 h-4"/>
-            <div>
-              <p class="font-title-md text-on-surface font-semibold">Net Banking</p>
-              <p class="font-body-sm text-[11px] text-on-surface-variant">All major Indian banks (HDFC, ICICI, SBI, Axis)</p>
-            </div>
+          <div class="bg-white p-2.5 rounded-xl shadow-md border border-surface-variant/60 max-w-[230px] w-full">
+            <img src="/static/images/shaan-upi-scanner.jpg" alt="Shaan Ventures Private Limited UPI QR Scanner" class="w-full h-auto rounded-lg object-contain"/>
           </div>
-          <span class="material-symbols-outlined text-on-surface-variant text-[22px]">account_balance</span>
-        </label>
+
+          <div class="flex flex-wrap items-center justify-center gap-2 w-full">
+            <div class="flex items-center gap-1.5 bg-surface-container-lowest px-3 py-1.5 rounded-full border border-surface-variant text-xs font-mono text-on-surface">
+              <span id="merchant-upi-id">manojmindpower1-3@oksbi</span>
+              <button type="button" onclick="copyUpiId()" class="text-secondary hover:text-primary font-semibold flex items-center gap-0.5 ml-1" title="Copy UPI ID">
+                <span class="material-symbols-outlined text-[15px]">content_copy</span>
+                <span class="text-[11px] font-sans">Copy</span>
+              </button>
+            </div>
+
+            <a id="upi-deep-link" href="upi://pay?pa=manojmindpower1-3@oksbi&pn=SHAAN%20VENTURES%20PRIVATE%20LIMITED&cu=INR" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-secondary text-on-secondary text-xs font-title-md font-semibold shadow-sm hover:opacity-90 active:scale-95 transition-all">
+              <span class="material-symbols-outlined text-[16px]">open_in_new</span>
+              <span>Pay with UPI App</span>
+            </a>
+          </div>
+
+          <div class="w-full text-left mt-1">
+            <label for="chk-utr" class="block font-title-md text-body-sm mb-1 text-on-surface">
+              UPI Transaction ID / 12-Digit UTR Number *
+            </label>
+            <input id="chk-utr" required type="text" minlength="6" maxlength="40" class="w-full px-4 py-2.5 rounded-xl bg-surface-container-lowest text-on-surface font-mono text-sm border border-surface-variant focus:outline-none focus:ring-1 focus:ring-secondary" placeholder="e.g. 433712345678 (from GPay / PhonePe receipt)"/>
+            <p class="font-body-sm text-[11px] text-on-surface-variant mt-1">
+              Step 1: Scan the QR or tap <strong>Pay with UPI App</strong> &bull; Step 2: Enter your UTR / Transaction ID &amp; confirm order.
+            </p>
+          </div>
+        </div>
 
         <!-- Cash on Delivery Option -->
         <label class="flex items-center justify-between p-3.5 rounded-xl border border-surface-variant bg-surface hover:bg-surface-container-low cursor-pointer payment-option-card">
@@ -200,7 +214,7 @@
             <input type="radio" name="payment_method" value="Cash on Delivery (COD)" onchange="handlePaymentChange(this.value)" class="accent-secondary w-4 h-4"/>
             <div>
               <p class="font-title-md text-on-surface font-semibold">Cash on Delivery (COD)</p>
-              <p class="font-body-sm text-[11px] text-on-surface-variant">Pay with cash or UPI at your doorstep upon arrival</p>
+              <p class="font-body-sm text-[11px] text-on-surface-variant">Pay with cash or UPI scanner at your doorstep upon arrival</p>
             </div>
           </div>
           <span class="material-symbols-outlined text-on-surface-variant text-[22px]">payments</span>
@@ -262,7 +276,15 @@
 
       const net = Math.max(0, checkoutCartData.subtotal - discountAmt + checkoutCartData.shipping_fee);
       document.getElementById('chk-net-total').innerText = `₹${net.toLocaleString('en-IN')}`;
-      document.getElementById('place-order-text').innerText = `Pay ₹${net.toLocaleString('en-IN')} & Confirm Order`;
+      document.getElementById('place-order-text').innerText = `Confirm Order • ₹${net.toLocaleString('en-IN')}`;
+
+      const upiAmtEl = document.getElementById('upi-payable-amount');
+      if (upiAmtEl) upiAmtEl.innerText = `₹${net.toLocaleString('en-IN')}`;
+      const upiLinkEl = document.getElementById('upi-deep-link');
+      if (upiLinkEl) {
+        const upiAmt = net.toFixed(2);
+        upiLinkEl.href = `upi://pay?pa=manojmindpower1-3@oksbi&pn=SHAAN%20VENTURES%20PRIVATE%20LIMITED&am=${encodeURIComponent(upiAmt)}&cu=INR&tn=${encodeURIComponent('Ejitas Order Payment')}`;
+      }
 
       // Render items in summary accordion
       const itemsContainer = document.getElementById('checkout-drawer-items');
@@ -306,16 +328,46 @@
       card.classList.add('border-secondary', 'bg-secondary-fixed/20');
       card.classList.remove('border-surface-variant', 'bg-surface');
     }
+
+    const scannerPanel = document.getElementById('upi-scanner-panel');
+    const utrInput = document.getElementById('chk-utr');
+    if (val === 'UPI') {
+      if (scannerPanel) scannerPanel.classList.remove('hidden');
+      if (utrInput) utrInput.required = true;
+    } else {
+      if (scannerPanel) scannerPanel.classList.add('hidden');
+      if (utrInput) utrInput.required = false;
+    }
+  }
+
+  function copyUpiId() {
+    const upiId = 'manojmindpower1-3@oksbi';
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(upiId).then(() => {
+        Ejitas.toast('UPI ID copied: ' + upiId, 'success');
+      }).catch(() => Ejitas.toast('UPI ID: ' + upiId, 'info'));
+    } else {
+      Ejitas.toast('UPI ID: ' + upiId, 'info');
+    }
   }
 
   async function submitCheckout(e) {
     e.preventDefault();
+    const selectedPayment = document.querySelector('input[name="payment_method"]:checked').value;
+    const utrInput = document.getElementById('chk-utr');
+    const utrVal = utrInput ? utrInput.value.trim() : '';
+
+    if (selectedPayment === 'UPI' && utrVal.length < 6) {
+      Ejitas.toast('Please enter your UPI Transaction / UTR ID after scanning & paying.', 'info');
+      if (utrInput) utrInput.focus();
+      return;
+    }
+
     const btn = document.getElementById('place-order-btn');
     const btnText = document.getElementById('place-order-text');
     btn.disabled = true;
     btnText.innerText = 'Securing Bespoke Order...';
 
-    const selectedPayment = document.querySelector('input[name="payment_method"]:checked').value;
     const payload = {
       session_id: Ejitas.getSessionId(),
       customer_name: document.getElementById('chk-name').value.trim(),
@@ -327,6 +379,7 @@
       state: document.getElementById('chk-state').value,
       postal_code: document.getElementById('chk-pin').value.trim(),
       payment_method: selectedPayment,
+      payment_reference: selectedPayment === 'UPI' ? utrVal : '',
       coupon_code: localStorage.getItem('ejitas_coupon_code') || '',
       notes: document.getElementById('chk-notes').value.trim()
     };

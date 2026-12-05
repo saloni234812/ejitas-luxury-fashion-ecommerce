@@ -59,6 +59,11 @@
       <p class="font-body-sm text-[11px] text-secondary mt-1">
         Payment: {{ order.payment_method }} ({{ order.payment_status }})
       </p>
+      {% if order.payment_reference %}
+      <p class="font-body-sm text-[11px] text-on-surface-variant font-mono">
+        UPI Ref / UTR: <strong class="text-on-surface">{{ order.payment_reference }}</strong>
+      </p>
+      {% endif %}
     </div>
   </div>
 
@@ -69,7 +74,7 @@
     </h3>
 
     <div class="flex flex-col divide-y divide-surface-variant/30">
-      {% for item in order.items %}
+      {% for item in order['items'] %}
       <div class="flex items-center gap-3 py-3">
         <img src="{{ item.product_image }}" alt="{{ item.product_name }}" class="w-14 h-16 object-cover rounded-lg bg-surface-container flex-shrink-0" />
         <div class="flex-1 min-w-0">

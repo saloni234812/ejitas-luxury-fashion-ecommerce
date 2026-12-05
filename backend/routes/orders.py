@@ -72,11 +72,19 @@ def process_checkout(req: CheckoutRequest):
 
         final_total = max(0.0, round(subtotal - discount + shipping_fee, 2))
 
-        # 5. Metadata
+        # 5. Metadata & Payment Status
         order_num = generate_order_number()
         tracking_num = generate_tracking_number()
         est_delivery = (datetime.now() + timedelta(days=3)).strftime("%d %B, %Y")
         created_at_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        pay_ref = (req.payment_reference or "").strip()
+
+        if "cod" in req.payment_method.lower() or "cash" in req.payment_method.lower():
+            payment_status = "COD Pending"
+        elif pay_ref:
+            payment_status = "UPI Paid (Verify UTR)"
+        else:
+            payment_status = "Pending Verification" if req.payment_method.upper() == "UPI" else "Paid"
 
         # 6. Insert Order
         order_id = insert_returning_id(cursor, """
@@ -85,14 +93,14 @@ def process_checkout(req: CheckoutRequest):
                 address_line1, address_line2, landmark, city, state, postal_code,
                 delivery_option, payment_method, payment_status, subtotal, coupon_code,
                 discount, shipping_fee, total, order_status, tracking_number,
-                estimated_delivery, notes, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                estimated_delivery, payment_reference, notes, created_at
+            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """, (
             order_num, session_id, req.customer_name, req.customer_email, req.customer_phone,
             req.address_line1, req.address_line2, req.landmark, req.city, req.state, req.postal_code,
-            req.delivery_option or "express", req.payment_method, "Paid", subtotal, applied_coupon,
+            req.delivery_option or "express", req.payment_method, payment_status, subtotal, applied_coupon,
             discount, shipping_fee, final_total, "Confirmed", tracking_num,
-            est_delivery, req.notes, created_at_str
+            est_delivery, pay_ref, req.notes, created_at_str
         ))
 
         # 6b. Upsert into Customers table to permanently maintain customer details in database
@@ -159,6 +167,8 @@ def process_checkout(req: CheckoutRequest):
         "postal_code": req.postal_code,
         "delivery_option": req.delivery_option or "express",
         "payment_method": req.payment_method,
+        "payment_status": payment_status,
+        "payment_reference": pay_ref,
         "subtotal": subtotal,
         "coupon_code": applied_coupon,
         "discount": discount,
@@ -187,7 +197,7 @@ def process_checkout(req: CheckoutRequest):
         postal_code=req.postal_code,
         delivery_option=req.delivery_option or "express",
         payment_method=req.payment_method,
-        payment_status="Paid",
+        payment_status=payment_status,
         subtotal=subtotal,
         coupon_code=applied_coupon,
         discount=discount,
@@ -196,6 +206,7 @@ def process_checkout(req: CheckoutRequest):
         order_status="Confirmed",
         tracking_number=tracking_num,
         estimated_delivery=est_delivery,
+        payment_reference=pay_ref,
         notes=req.notes,
         created_at=created_at_str,
         items=order_items_out
@@ -252,6 +263,7 @@ def get_order(order_number_or_id: str):
             order_status=row["order_status"],
             tracking_number=row["tracking_number"],
             estimated_delivery=row["estimated_delivery"],
+            payment_reference=row["payment_reference"] if "payment_reference" in row.keys() else None,
             notes=row["notes"],
             created_at=row["created_at"],
             items=items

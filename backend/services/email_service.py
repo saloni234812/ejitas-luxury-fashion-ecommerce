@@ -78,6 +78,8 @@ def notify_new_order(order_data: dict, line_items: list):
     cust_phone = order_data.get("customer_phone", "N/A")
     total_amount = float(order_data.get("total", 0.0))
     payment_method = order_data.get("payment_method", "Prepaid")
+    payment_status = order_data.get("payment_status", "Paid")
+    payment_ref = order_data.get("payment_reference", "") or "Not entered"
 
     subject = f"👑 [EJITAS NEW ORDER] {order_num} • ₹{total_amount:,.2f} from {cust_name}"
 
@@ -141,7 +143,11 @@ def notify_new_order(order_data: dict, line_items: list):
                     </tr>
                     <tr>
                         <td style="font-size: 13px; color: #747878;">Payment Method:</td>
-                        <td style="font-size: 13px; text-align: right; font-weight: 500;">{payment_method}</td>
+                        <td style="font-size: 13px; text-align: right; font-weight: 500;">{payment_method} ({payment_status})</td>
+                    </tr>
+                    <tr>
+                        <td style="font-size: 13px; color: #747878;">UPI Ref / UTR:</td>
+                        <td style="font-size: 13px; text-align: right; font-family: monospace; font-weight: bold; color: #8a4c54;">{payment_ref}</td>
                     </tr>
                     <tr>
                         <td style="font-size: 13px; color: #747878;">Tracking Number:</td>
@@ -224,7 +230,8 @@ EJITAS LUXURY E-COMMERCE - NEW ORDER RECEIVED
 =====================================================
 Order Number: {order_num}
 Total: ₹{total_amount:,.2f}
-Payment Method: {payment_method}
+Payment Method: {payment_method} ({payment_status})
+UPI Ref / UTR: {payment_ref}
 Date: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}
 
 CUSTOMER & SHIPPING DETAILS:

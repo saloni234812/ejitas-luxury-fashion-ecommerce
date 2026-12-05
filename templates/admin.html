@@ -369,6 +369,7 @@
             <td class="px-4 py-3 font-semibold">${o.items_count} item(s)</td>
             <td class="px-4 py-3">
               <span class="px-2 py-0.5 rounded-full bg-surface-container text-on-surface text-[10px] font-medium">${o.payment_method}</span>
+              ${o.payment_reference ? `<div class="text-[10px] font-mono text-secondary mt-0.5">UTR: ${o.payment_reference}</div>` : ''}
             </td>
             <td class="px-4 py-3 font-currency-price font-bold text-primary">₹${o.total.toLocaleString('en-IN')}</td>
             <td class="px-4 py-3">
